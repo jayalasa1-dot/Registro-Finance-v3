@@ -114,7 +114,7 @@ export function ListaIngresos({
                 <td className="py-2.5 pr-3 text-right font-semibold text-success-dark">{formatSoles(Number(item.monto))}</td>
                 <td className="py-2.5">
                   <div className="flex justify-end gap-1">
-                    <button type="button" aria-label="Editar ingreso" className="rounded-lg p-1.5 hover:bg-background" onClick={() => onEdit(item)}>
+                    <button type="button" aria-label="Editar ingreso" className="rounded-lg p-1.5 text-[#111111] hover:bg-[#00C2B5]/18" onClick={() => onEdit(item)}>
                       <Pencil className="h-4 w-4" />
                     </button>
                     <button type="button" aria-label="Eliminar ingreso" className="rounded-lg p-1.5 text-danger hover:bg-danger-light" onClick={() => onDelete(item)}>

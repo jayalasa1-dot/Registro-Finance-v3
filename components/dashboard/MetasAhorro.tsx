@@ -21,7 +21,7 @@ export function MetasAhorro({
     <Card accent="info">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Target className="h-5 w-5 text-info" />
+          <Target className="h-5 w-5 text-[#00C2B5]" />
           <h3 className="text-base font-semibold">Metas de ahorro</h3>
         </div>
         <Button size="sm" variant="outline" onClick={onAdd}>
@@ -40,13 +40,13 @@ export function MetasAhorro({
                   {formatSoles(Number(meta.actual))} / {formatSoles(Number(meta.objetivo))}
                 </span>
               </div>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-background">
-                <div className="h-full rounded-full bg-info transition-all duration-500" style={{ width: `${pct}%` }} />
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#111111]/10">
+                <div className="h-full rounded-full bg-[#00C2B5] transition-all duration-500" style={{ width: `${pct}%` }} />
               </div>
               <div className="mt-1 flex items-center justify-between">
                 <p className="text-xs text-muted">{pct.toFixed(0)}% completado</p>
                 <div className="flex gap-2">
-                  <button type="button" className="text-xs font-medium text-info" onClick={() => onAportar(meta)}>
+                  <button type="button" className="text-xs font-medium text-[#111111] underline decoration-[#00C2B5] decoration-2 underline-offset-2" onClick={() => onAportar(meta)}>
                     Aportar
                   </button>
                   <button type="button" className="text-xs text-danger" onClick={() => onDelete(meta.id)}>

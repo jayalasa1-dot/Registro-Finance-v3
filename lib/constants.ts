@@ -1,4 +1,4 @@
-export const BANCOS = ["BCP", "Falabella", "Scotiabank", "Yape", "SIP", "BBVA"] as const;
+export const BANCOS = ["BCP", "Falabella", "Scotiabank", "Yape", "Sip", "BBVA"] as const;
 export const ORIGEN_OTRO = "Efectivo / Otro" as const;
 export const ORIGENES = [...BANCOS, ORIGEN_OTRO] as const;
 export type Banco = (typeof BANCOS)[number];
@@ -14,10 +14,38 @@ export function normalizarBanco(value: string | null | undefined): Origen | null
   if (texto.includes("falabella")) return "Falabella";
   if (texto.includes("scotia")) return "Scotiabank";
   if (texto.includes("bbva")) return "BBVA";
-  if (texto.includes("agora") || texto.includes("sip")) return "SIP";
+  if (texto.includes("agora") || texto.includes("sip")) return "Sip";
   if (texto.includes("bcp") || texto.includes("banco de credito")) return "BCP";
   if (texto.includes("efectivo") || texto.includes("otro")) return ORIGEN_OTRO;
   return ORIGEN_OTRO;
+}
+
+/**
+ * Convierte el origen devuelto por el analizador de capturas al valor exacto de ORIGENES.
+ * Si no hay seguridad suficiente, devuelve "" para mostrar "Elige el origen".
+ */
+export function resolverOrigenDetectado(
+  bancoDetectado: string | null | undefined,
+  confianza?: "alta" | "media" | "baja" | number
+): Origen | "" {
+  if (!bancoDetectado?.trim()) return "";
+  if (confianza === "baja") return "";
+  if (typeof confianza === "number" && confianza < 0.7) return "";
+  const texto = bancoDetectado
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  if (!texto || texto === "otro" || texto === "desconocido" || texto === "efectivo / otro") {
+    return "";
+  }
+  if (texto.includes("falabella")) return "Falabella";
+  if (texto.includes("sip") || texto.includes("agora")) return "Sip";
+  if (texto.includes("yape")) return "Yape";
+  if (texto.includes("scotia")) return "Scotiabank";
+  if (texto.includes("bbva")) return "BBVA";
+  if (texto.includes("bcp") || texto.includes("banco de credito")) return "BCP";
+  return "";
 }
 
 export function ahoraLima(fecha = new Date()) {

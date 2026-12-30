@@ -85,8 +85,8 @@ export function Onboarding({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center bg-[#F9FAFB] px-4 py-8">
-      <section className="rounded-2xl border border-border bg-white p-6 shadow-card">
+    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-8">
+      <section className="glass-surface rounded-2xl p-6 text-[#111111]">
         <Image src="/icons/cf.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl" />
         <h1 className="mt-4 text-2xl font-bold">Hola, {profile.nombre} 👋</h1>
         <p className="mt-1 text-sm text-muted">Configura tu presupuesto. Solo tú vas a ver estos datos.</p>

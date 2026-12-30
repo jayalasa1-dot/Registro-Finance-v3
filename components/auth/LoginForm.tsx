@@ -91,8 +91,8 @@ export function LoginForm({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F9FAFB] px-4 py-8">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-white p-6 shadow-card">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+      <section className="glass-surface w-full max-w-md rounded-2xl p-6 text-[#111111]">
         <Image src="/icons/cf.png" alt="Control de Gastos" width={64} height={64} className="mx-auto h-16 w-16 rounded-2xl" />
         <h1 className="mt-4 text-center text-2xl font-bold">Control de Gastos</h1>
         <p className="mt-1 text-center text-sm text-muted">Cada persona entra con su cuenta y ve solo sus gastos.</p>

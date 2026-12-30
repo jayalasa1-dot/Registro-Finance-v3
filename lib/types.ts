@@ -88,6 +88,8 @@ export type MetaAhorro = {
   actual: number;
 };
 
+export type OpcionIngresoAdicional = "con_fin" | "sin_fin";
+
 export type Expense = {
   id: string;
   user_id: string;
@@ -107,6 +109,9 @@ export type Expense = {
   tipo: "gasto" | "ingreso";
   estado_comprobante: "exitoso" | "fallido" | null;
   aplicado_a_ingreso: boolean;
+  usa_ingreso_adicional: boolean;
+  del_adicional: number;
+  del_saldo: number;
   created_at: string;
 };
 
@@ -148,6 +153,10 @@ export type MovimientoCierre = {
   banco: string | null;
   monto: number;
   destinatario: string | null;
+  usa_ingreso_adicional?: boolean;
+  del_adicional?: number;
+  del_saldo?: number;
+  imagen_url?: string | null;
 };
 
 export type SegmentoCierre = {

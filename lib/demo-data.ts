@@ -68,6 +68,9 @@ function gasto(
     tipo: "gasto",
     estado_comprobante: "exitoso",
     aplicado_a_ingreso: false,
+    usa_ingreso_adicional: false,
+    del_adicional: 0,
+    del_saldo: monto,
     created_at: new Date().toISOString(),
   };
 }

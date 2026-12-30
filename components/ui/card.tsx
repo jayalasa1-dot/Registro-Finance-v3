@@ -2,11 +2,11 @@ import { cn } from "@/lib/utils";
 import { type ReactNode } from "react";
 
 const accents = {
-  success: "border-l-success",
+  success: "border-l-accent",
   danger: "border-l-danger",
   warning: "border-l-warning",
-  info: "border-l-info",
-  primary: "border-l-black",
+  info: "border-l-accent",
+  primary: "border-l-primary",
 } as const;
 
 export function Card({
@@ -19,7 +19,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-white p-5 shadow-card border-l-4", accents[accent], className)}>
+    <section className={cn("glass-surface rounded-2xl p-5 border-l-4", accents[accent], className)}>
       {children}
     </section>
   );

@@ -102,6 +102,9 @@ export async function POST(request: Request) {
     confianza: voucher?.confianza ?? null,
     tipo: voucher?.tipo ?? "gasto",
     estado_comprobante: voucher?.estado ?? null,
+    usa_ingreso_adicional: false,
+    del_adicional: 0,
+    del_saldo: Math.max(0, Number(voucher?.monto) || 0),
   };
 
   const { data: inserted, error: insertError } = await supabase.from("expenses").insert(row).select("id").single();

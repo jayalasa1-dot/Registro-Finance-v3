@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-neutral-800",
-        outline: "border border-border bg-white hover:bg-background",
-        ghost: "hover:bg-background",
+        default: "bg-[#111111] text-white hover:bg-[#1f1f1f] shadow-sm",
+        outline: "border border-[#111111]/15 bg-white/65 text-[#111111] hover:bg-white/90",
+        ghost: "text-[#111111] hover:bg-[#111111]/5",
         danger: "bg-danger text-white hover:bg-danger-dark",
       },
       size: {

@@ -1,6 +1,7 @@
-import { distribucionDelIngreso, esDelMes, sumarGastosDelMes, sumarIngresosDelMes, sumarPorCategoria } from "@/lib/calc";
+import { claveMes, distribucionDelIngreso, esDelMes, recalcularMeses, sumarGastosDelMes, sumarIngresosDelMes, sumarPorCategoria } from "@/lib/calc";
 import { etiquetaPeriodo, type Periodo } from "@/lib/periodo";
 import type { CierreMensual, Expense, GastoFijo, IngresoAdicional, MovimientoCierre } from "@/lib/types";
+import { formatSoles } from "@/lib/utils";
 
 export type BorradorCierre = Omit<CierreMensual, "id" | "created_at">;
 
@@ -20,23 +21,27 @@ export function armarCierre(input: {
   ingresos: IngresoAdicional[];
 }): BorradorCierre {
   const ref = new Date(input.periodo.anio, input.periodo.mes - 1, 1);
+  const mesKey = `${input.periodo.anio}-${String(input.periodo.mes).padStart(2, "0")}`;
+  const calculado = recalcularMeses(input.expenses, input.ingresos);
+  const expensesPeriodo = calculado.expenses;
+  const adicionalRestante = calculado.resumenPorMes[mesKey]?.adicionalDisponible ?? 0;
   const ingresoBase = Number(input.ingresoBase) || 0;
   const ajuste = Number(input.ajuste) || 0;
   const ingresosAdicionales = sumarIngresosDelMes(input.ingresos, ref);
   const gastosFijos = input.gastosFijos.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
-  const gastadoVariable = sumarGastosDelMes(input.expenses, ref);
+  const gastadoVariable = sumarGastosDelMes(expensesPeriodo, ref);
   const totalIngresos = ingresoBase + ingresosAdicionales + ajuste;
   const totalGastado = gastosFijos + gastadoVariable;
   const pct = Number(input.objetivoAhorroPct) || 0;
   const dist = distribucionDelIngreso({
     ingreso: totalIngresos,
     gastosFijos,
-    ingresosAdicionales,
-    porCategoria: sumarPorCategoria(input.expenses, ref),
+    ingresosAdicionales: adicionalRestante,
+    porCategoria: sumarPorCategoria(expensesPeriodo, ref),
   });
 
   const movimientos: MovimientoCierre[] = [
-    ...input.expenses.filter((expense) => esGastoDelPeriodo(expense, ref)).map((expense) => ({
+    ...expensesPeriodo.filter((expense) => esGastoDelPeriodo(expense, ref) && claveMes(expense.fecha) === mesKey).map((expense) => ({
       fecha: expense.fecha,
       hora: expense.hora,
       tipo: "gasto" as const,
@@ -45,6 +50,10 @@ export function armarCierre(input: {
       banco: expense.banco,
       monto: Number(expense.monto) || 0,
       destinatario: expense.destinatario,
+      usa_ingreso_adicional: Boolean(expense.usa_ingreso_adicional),
+      del_adicional: Number(expense.del_adicional) || 0,
+      del_saldo: Number(expense.del_saldo) || 0,
+      imagen_url: expense.imagen_url ?? null,
     })),
     ...input.ingresos.filter((ingreso) => esDelMes(ingreso.fecha, ref)).map((ingreso) => ({
       fecha: ingreso.fecha,
@@ -116,17 +125,36 @@ export function hojasDelCierre(cierre: Pick<
     ...cierre.distribucion.map((item) => [item.nombre, item.monto, `${((item.monto / base) * 100).toFixed(1)}%`]),
   ];
   const detalle = [
-    ["Fecha", "Hora", "Tipo", "Categoría", "Detalle", "Origen", "Monto (S/)", "Destinatario"],
-    ...cierre.movimientos.map((item) => [
-      item.fecha ?? "",
-      item.hora ? String(item.hora).slice(0, 5) : "",
-      item.tipo,
-      item.categoria ?? "",
-      item.detalle ?? "",
-      item.banco ?? "",
-      item.monto,
-      item.destinatario ?? "",
-    ]),
+    ["Fecha", "Hora", "Tipo", "Categoría", "Detalle", "Origen", "Monto (S/)", "Destinatario", "Fuente del pago"],
+    ...cierre.movimientos.map((item) => {
+      let fuente = "";
+      if (item.tipo === "gasto") {
+        if (item.usa_ingreso_adicional) {
+          const delAdic = Number(item.del_adicional) || 0;
+          const delSaldo = Number(item.del_saldo) || 0;
+          if (delAdic > 0 && delSaldo > 0) {
+            fuente = `Ingreso adicional (${formatSoles(delAdic)} adicional · ${formatSoles(delSaldo)} saldo)`;
+          } else if (delAdic === 0 && delSaldo > 0) {
+            fuente = `Ingreso adicional (sin disponible · ${formatSoles(delSaldo)} saldo)`;
+          } else {
+            fuente = "Ingreso adicional";
+          }
+        } else {
+          fuente = "Saldo disponible";
+        }
+      }
+      return [
+        item.fecha ?? "",
+        item.hora ? String(item.hora).slice(0, 5) : "",
+        item.tipo,
+        item.categoria ?? "",
+        item.detalle ?? "",
+        item.banco ?? "",
+        item.monto,
+        item.destinatario ?? "",
+        fuente,
+      ];
+    }),
   ];
   return { resumen, distribucion, detalle };
 }

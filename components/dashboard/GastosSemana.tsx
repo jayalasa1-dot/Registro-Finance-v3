@@ -13,13 +13,13 @@ export function GastosSemana({ data }: { data: PuntoSemana[] }) {
       <div className="mt-4 h-64">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-            <XAxis dataKey="semana" tick={{ fontSize: 10, fill: "#6B7280" }} interval={0} angle={-28} textAnchor="end" height={58} axisLine={false} tickLine={false} />
-            <YAxis width={84} tick={{ fontSize: 11, fill: "#6B7280" }} axisLine={false} tickLine={false} tickFormatter={(value) => formatSoles(Number(value))} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,0.12)" />
+            <XAxis dataKey="semana" tick={{ fontSize: 10, fill: "#57534A" }} interval={0} angle={-28} textAnchor="end" height={58} axisLine={false} tickLine={false} />
+            <YAxis width={84} tick={{ fontSize: 11, fill: "#57534A" }} axisLine={false} tickLine={false} tickFormatter={(value) => formatSoles(Number(value))} />
             <Tooltip formatter={(value) => formatSoles(Number(value))} />
             <Legend formatter={(value) => (value === "monto" ? "Monto (S/)" : "Tendencia")} wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="monto" name="monto" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={22} isAnimationActive animationDuration={500} />
-            <Line dataKey="monto" name="tendencia" stroke="#22C55E" strokeWidth={2} dot={{ r: 3, fill: "#22C55E" }} isAnimationActive animationDuration={500} />
+            <Bar dataKey="monto" name="monto" fill="#111111" radius={[4, 4, 0, 0]} barSize={22} isAnimationActive animationDuration={500} />
+            <Line dataKey="monto" name="tendencia" stroke="#00C2B5" strokeWidth={2} dot={{ r: 3, fill: "#00C2B5" }} isAnimationActive animationDuration={500} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>

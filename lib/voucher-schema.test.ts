@@ -79,7 +79,8 @@ describe("parser Zod de vouchers", () => {
   it("normaliza alias de bancos al origen del formulario", () => {
     expect(parseVoucher({ ...yape, banco: "Banco Falabella" }).banco).toBe("Falabella");
     expect(parseVoucher({ ...bbva, banco: "BBVA Continental" }).banco).toBe("BBVA");
-    expect(parseVoucher({ ...yape, banco: "Agora" }).banco).toBe("SIP");
+    expect(parseVoucher({ ...yape, banco: "Agora" }).banco).toBe("Sip");
+    expect(parseVoucher({ ...yape, banco: "SIP" }).banco).toBe("Sip");
     expect(parseVoucher({ ...bcp, banco: "Scotiabank" }).banco).toBe("Scotiabank");
   });
 

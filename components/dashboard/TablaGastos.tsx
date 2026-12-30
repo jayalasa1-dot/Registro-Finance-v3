@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Search, Trash2 } from "lucide-react";
+import { FileImage, Pencil, Search, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
 import { esDelMes } from "@/lib/calc";
 import { ORIGENES } from "@/lib/constants";
 import { CATEGORIAS, CATEGORIA_COLOR, etiquetaCategoria, normalizarCategoria, type Expense } from "@/lib/types";
-import { formatMoney } from "@/lib/utils";
+import { formatMoney, formatSoles } from "@/lib/utils";
 
 const PAGE = 8;
 
@@ -17,11 +17,13 @@ export function TablaGastos({
   fechaMes,
   onEdit,
   onDelete,
+  onVerComprobante,
 }: {
   expenses: Expense[];
   fechaMes?: Date;
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
+  onVerComprobante?: (path: string, titulo: string) => void;
 }) {
   const [q, setQ] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -137,7 +139,22 @@ export function TablaGastos({
             )}
             {slice.map((g) => (
               <tr key={g.id} className="border-b border-border/70">
-                <td className="py-2.5 pr-3 text-muted">{g.fecha ?? "—"}</td>
+                <td className="py-2.5 pr-3 text-muted">
+                  <div className="flex items-center gap-1.5 whitespace-nowrap">
+                    {g.imagen_url && onVerComprobante && (
+                      <button
+                        type="button"
+                        aria-label="Ver comprobante"
+                        title="Ver comprobante"
+                        onClick={() => onVerComprobante(g.imagen_url!, g.detalle || g.destinatario || "Comprobante")}
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#00C2B5]/20 text-[#111111] transition-colors hover:bg-[#00C2B5]/35"
+                      >
+                        <FileImage className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <span>{g.fecha ?? "—"}</span>
+                  </div>
+                </td>
                 <td className="py-2.5 pr-3 text-muted">{g.hora ? g.hora.slice(0, 8) : "—"}</td>
                 <td className="py-2.5 pr-3">
                   <span className="mr-2 inline-flex items-center gap-2">
@@ -149,14 +166,33 @@ export function TablaGastos({
                   {g.estado_revision === "pendiente" && <Badge variant="warning">Revisar</Badge>}
                   {g.tipo === "ingreso" && <Badge variant="success">Ingreso</Badge>}
                 </td>
-                <td className="py-2.5 pr-3">{g.detalle || g.destinatario || "—"}</td>
+                <td className="py-2.5 pr-3">
+                  <div>{g.detalle || g.destinatario || "—"}</div>
+                  {g.tipo !== "ingreso" && g.usa_ingreso_adicional && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Badge className="border border-[#FDE047] bg-[#FEF9C3] text-[#854D0E]">
+                        Ingreso adicional
+                      </Badge>
+                      {g.del_adicional > 0 && g.del_saldo > 0 && (
+                        <span className="text-xs text-muted tabular-nums">
+                          {formatSoles(g.del_adicional)} adicional · {formatSoles(g.del_saldo)} saldo
+                        </span>
+                      )}
+                      {g.del_adicional === 0 && g.del_saldo > 0 && (
+                        <span className="text-xs text-muted tabular-nums">
+                          Sin disponible · {formatSoles(g.del_saldo)} saldo
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </td>
                 <td className="py-2.5 pr-3">
                   <Badge variant="info">{g.banco || "Manual"}</Badge>
                 </td>
                 <td className="py-2.5 pr-3 text-right font-semibold">{g.monto == null ? "—" : formatMoney(Number(g.monto), g.moneda)}</td>
                 <td className="py-2.5">
                   <div className="flex justify-end gap-1">
-                    <button type="button" aria-label="Editar" className="rounded-lg p-1.5 hover:bg-background" onClick={() => onEdit(g)}>
+                    <button type="button" aria-label="Editar" className="rounded-lg p-1.5 text-[#111111] hover:bg-[#00C2B5]/18" onClick={() => onEdit(g)}>
                       <Pencil className="h-4 w-4" />
                     </button>
                     <button type="button" aria-label="Eliminar" className="rounded-lg p-1.5 text-danger hover:bg-danger-light" onClick={() => onDelete(g)}>

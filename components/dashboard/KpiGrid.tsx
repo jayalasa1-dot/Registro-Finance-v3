@@ -3,10 +3,10 @@ import { Card } from "@/components/ui/card";
 import { formatSoles } from "@/lib/utils";
 
 const items = [
-  { key: "ingreso", label: "Ingreso mensual", accent: "primary" as const, iconBg: "bg-black text-white", Icon: Wallet },
+  { key: "ingreso", label: "Ingreso mensual", accent: "primary" as const, iconBg: "bg-[#111111] text-[#00C2B5]", Icon: Wallet },
   { key: "fijos", label: "Gastos fijos", accent: "danger" as const, iconBg: "bg-danger-light text-danger", Icon: Home },
   { key: "gastado", label: "Gastado este mes", accent: "warning" as const, iconBg: "bg-warning-light text-warning-dark", Icon: ShoppingBag },
-  { key: "ahorro", label: "Ahorro objetivo", accent: "success" as const, iconBg: "bg-success-light text-success-dark", Icon: PiggyBank },
+  { key: "ahorro", label: "Ahorro objetivo", accent: "success" as const, iconBg: "bg-[#00C2B5]/20 text-[#111111]", Icon: PiggyBank },
 ];
 
 export function KpiGrid({

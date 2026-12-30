@@ -31,11 +31,27 @@ export function asMeta(row: MetaAhorro): MetaAhorro {
 }
 
 export function asExpense(row: Expense): Expense {
+  const monto = row.monto == null ? null : Number(row.monto);
+  const usaAdicional = Boolean(row.usa_ingreso_adicional);
+  const rawDelAdicional = (row as Partial<Expense>).del_adicional;
+  const rawDelSaldo = (row as Partial<Expense>).del_saldo;
+  const delAdicional = rawDelAdicional == null ? 0 : Math.max(0, Number(rawDelAdicional) || 0);
+  const delSaldo =
+    rawDelSaldo == null
+      ? row.tipo === "ingreso" || row.estado_comprobante === "fallido"
+        ? 0
+        : usaAdicional
+          ? Math.max(0, (monto ?? 0) - delAdicional)
+          : Math.max(0, monto ?? 0)
+      : Math.max(0, Number(rawDelSaldo) || 0);
   return {
     ...row,
-    monto: row.monto == null ? null : Number(row.monto),
+    monto,
     confianza: row.confianza == null ? null : Number(row.confianza),
     aplicado_a_ingreso: Boolean(row.aplicado_a_ingreso),
+    usa_ingreso_adicional: usaAdicional,
+    del_adicional: delAdicional,
+    del_saldo: delSaldo,
     categoria: normalizarCategoria(row.categoria),
     moneda: row.moneda === "USD" ? "USD" : "PEN",
     tipo: row.tipo === "ingreso" ? "ingreso" : "gasto",
@@ -70,15 +86,22 @@ function asMovimientos(value: unknown): MovimientoCierre[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => {
     const row = item as Partial<MovimientoCierre>;
+    const tipo = row.tipo === "ingreso" ? "ingreso" : "gasto";
+    const monto = Number(row.monto) || 0;
+    const usaAdicional = Boolean(row.usa_ingreso_adicional);
     return {
       fecha: row.fecha ?? null,
       hora: row.hora ?? null,
-      tipo: row.tipo === "ingreso" ? "ingreso" : "gasto",
+      tipo,
       categoria: row.categoria ?? null,
       detalle: row.detalle ?? null,
       banco: row.banco ?? null,
-      monto: Number(row.monto) || 0,
+      monto,
       destinatario: row.destinatario ?? null,
+      usa_ingreso_adicional: usaAdicional,
+      del_adicional: row.del_adicional == null ? 0 : Math.max(0, Number(row.del_adicional) || 0),
+      del_saldo: row.del_saldo == null ? (tipo === "ingreso" ? 0 : monto) : Math.max(0, Number(row.del_saldo) || 0),
+      imagen_url: row.imagen_url ?? null,
     };
   });
 }

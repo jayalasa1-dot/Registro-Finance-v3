@@ -27,6 +27,9 @@ describe("gemini-comprobantes helpers", () => {
 
   it("incluye los bancos y billeteras peruanas esperados", () => {
     expect(BANCOS_SOPORTADOS).toContain("Yape");
+    expect(BANCOS_SOPORTADOS).toContain("Sip");
+    expect(BANCOS_SOPORTADOS).toContain("Banco Falabella");
+    expect(BANCOS_SOPORTADOS).toContain("Scotiabank");
     expect(BANCOS_SOPORTADOS).toContain("Plin");
     expect(BANCOS_SOPORTADOS).toContain("BBVA");
     expect(BANCOS_SOPORTADOS).toContain("Interbank");

@@ -303,19 +303,34 @@ export function DistribucionAnillo({
   ];
 
   const legendItems = [
-    ...segmentos.map((item) => ({
-      name: item.name,
-      value: item.value,
-      color: item.color,
-      pct: vacio ? (item.name === SALDO_DISPONIBLE ? 100 : 0) : base > 0 ? (item.value / base) * 100 : 0,
-      isOverlay: false,
-    })),
+    ...segmentos.map((item) => {
+      const esSaldo = item.name === SALDO_DISPONIBLE;
+      const valor = esSaldo ? dist.saldoRaw : item.value;
+      const pct = vacio
+        ? esSaldo
+          ? 100
+          : 0
+        : esSaldo && dist.saldoRaw < 0
+          ? 0
+          : base > 0
+            ? (item.value / base) * 100
+            : 0;
+      return {
+        name: item.name,
+        value: valor,
+        color: item.color,
+        pct,
+        isOverlay: false,
+        negativo: esSaldo && dist.saldoRaw < 0,
+      };
+    }),
     {
       name: "Ahorro objetivo (sobre saldo)",
       value: ahorroObjetivo,
       color: COLOR_AHORRO_OBJETIVO,
       pct: vacio ? 0 : base > 0 ? (ahorroObjetivo / base) * 100 : 0,
       isOverlay: true,
+      negativo: false,
     },
   ];
 
@@ -456,12 +471,17 @@ export function DistribucionAnillo({
               )}
               <span className="truncate text-muted">{item.name}</span>
             </span>
-            <span className="shrink-0 font-medium tabular-nums">
+            <span className={`shrink-0 font-medium tabular-nums ${item.negativo ? "text-danger" : ""}`}>
               {formatSoles(item.value)} · {item.pct.toFixed(0)}%
             </span>
           </div>
         ))}
       </div>
+      {dist.saldoRaw < 0 && (
+        <p className="mt-3 rounded-xl border border-danger bg-danger-light px-3 py-2 text-xs text-danger-dark">
+          El saldo disponible no alcanza: está en {formatSoles(dist.saldoRaw)}.
+        </p>
+      )}
     </Card>
   );
 }

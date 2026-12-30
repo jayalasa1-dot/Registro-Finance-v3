@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { calcularResumen, detectarFugas, diasRestantesDelMes, distribucionDelIngreso, presupuestoDelDia, serieDiaria, serieSemanal, sumarPorCategoria } from "@/lib/calc";
+import { calcularDesgloseGasto, calcularResumen, detectarFugas, diasRestantesDelMes, distribucionDelIngreso, presupuestoDelDia, recalcularMeses, serieDiaria, serieSemanal, sumarPorCategoria } from "@/lib/calc";
 import { periodoInicial } from "@/lib/periodo";
-import { normalizarCategoria, totalesVacios } from "@/lib/types";
+import { normalizarCategoria, totalesVacios, type Expense } from "@/lib/types";
 
 describe("calcularResumen", () => {
   const fecha = new Date(2026, 9, 16); // 16 oct 2026 → 16 días restantes (31-16+1)
@@ -208,5 +208,134 @@ describe("categorías y presupuesto diario", () => {
     const pasado = presupuestoDelDia({ ...base, gastadoMes: 400 + 200, gastadoHoy: 200 });
     expect(pasado.limiteFijo).toBeCloseTo(100);
     expect(pasado.superoLimite).toBe(true);
+  });
+});
+
+describe("gastos con ingreso adicional", () => {
+  function makeExpense(overrides: Partial<Expense> & Pick<Expense, "id" | "fecha" | "hora" | "monto">): Expense {
+    return {
+      user_id: "u1",
+      categoria: "Discrecionales (Ocio)",
+      detalle: "Gasto",
+      banco: "Yape",
+      moneda: "PEN",
+      numero_operacion: null,
+      destinatario: null,
+      remitente: null,
+      imagen_url: null,
+      estado_revision: "confirmado",
+      confianza: 1,
+      tipo: "gasto",
+      estado_comprobante: "exitoso",
+      aplicado_a_ingreso: false,
+      usa_ingreso_adicional: false,
+      del_adicional: 0,
+      del_saldo: Number(overrides.monto) || 0,
+      created_at: "2026-12-28T02:00:00Z",
+      ...overrides,
+    };
+  }
+
+  // Escenario base de la captura:
+  // Gastos fijos 280 + Variables 44 + Ocasionales 24.50 + Discrecionales 862.48 + Adicional 320 + Saldo 239.02 = 1770
+  function escenarioBase(extras: Expense[]) {
+    const baseExpenses: Expense[] = [
+      makeExpense({ id: "v1", fecha: "2026-12-01", hora: "10:00:00", categoria: "Variables necesarios", monto: 44 }),
+      makeExpense({ id: "o1", fecha: "2026-12-02", hora: "10:00:00", categoria: "Ocasionales", monto: 24.5 }),
+      makeExpense({ id: "d1", fecha: "2026-12-03", hora: "10:00:00", categoria: "Discrecionales (Ocio)", monto: 862.48 }),
+      ...extras,
+    ];
+    const ingresos = [{ fecha: "2026-12-01", monto: 320 }];
+    const calc = recalcularMeses(baseExpenses, ingresos);
+    const ref = new Date(2026, 11, 15);
+    const porCategoria = sumarPorCategoria(calc.expenses, ref);
+    const adicionalRestante = calc.resumenPorMes["2026-12"].adicionalDisponible;
+    const dist = distribucionDelIngreso({
+      ingreso: 1770,
+      gastosFijos: 280,
+      ingresosAdicionales: adicionalRestante,
+      porCategoria,
+    });
+    return { calc, porCategoria, adicionalRestante, dist };
+  }
+
+  it("ejemplo 1: gasto 15 opción A -> adicional 305.00, saldo 239.02", () => {
+    const nuevo = makeExpense({ id: "g1", fecha: "2026-12-28", hora: "02:08:00", monto: 15, usa_ingreso_adicional: true });
+    const { calc, porCategoria, adicionalRestante, dist } = escenarioBase([nuevo]);
+    const saved = calc.expenses.find((e) => e.id === "g1")!;
+    expect(saved.del_adicional).toBe(15);
+    expect(saved.del_saldo).toBe(0);
+    expect(adicionalRestante).toBe(305);
+    expect(dist.saldoRaw).toBe(239.02);
+    expect(porCategoria["Discrecionales (Ocio)"]).toBeCloseTo(877.48, 2);
+    const sumaAnillo = dist.segmentos.reduce((s, x) => s + x.monto, 0) + dist.saldo;
+    expect(sumaAnillo).toBeCloseTo(1770, 2);
+  });
+
+  it("ejemplo 2: gasto 15 opción B -> adicional 320.00, saldo 224.02", () => {
+    const nuevo = makeExpense({ id: "g2", fecha: "2026-12-28", hora: "02:08:00", monto: 15, usa_ingreso_adicional: false });
+    const { calc, porCategoria, adicionalRestante, dist } = escenarioBase([nuevo]);
+    const saved = calc.expenses.find((e) => e.id === "g2")!;
+    expect(saved.del_adicional).toBe(0);
+    expect(saved.del_saldo).toBe(15);
+    expect(adicionalRestante).toBe(320);
+    expect(dist.saldoRaw).toBe(224.02);
+    expect(porCategoria["Discrecionales (Ocio)"]).toBeCloseTo(877.48, 2);
+    const sumaAnillo = dist.segmentos.reduce((s, x) => s + x.monto, 0) + dist.saldo;
+    expect(sumaAnillo).toBeCloseTo(1770, 2);
+  });
+
+  it("ejemplo 3: gasto 350 opción A -> adicional 0.00, saldo 209.02", () => {
+    const nuevo = makeExpense({ id: "g3", fecha: "2026-12-28", hora: "02:08:00", monto: 350, usa_ingreso_adicional: true });
+    const { calc, porCategoria, adicionalRestante, dist } = escenarioBase([nuevo]);
+    const saved = calc.expenses.find((e) => e.id === "g3")!;
+    expect(saved.del_adicional).toBe(320);
+    expect(saved.del_saldo).toBe(30);
+    expect(adicionalRestante).toBe(0);
+    expect(dist.saldoRaw).toBe(209.02);
+    expect(porCategoria["Discrecionales (Ocio)"]).toBeCloseTo(1212.48, 2);
+    const sumaAnillo = dist.segmentos.reduce((s, x) => s + x.monto, 0) + dist.saldo;
+    expect(sumaAnillo).toBeCloseTo(1770, 2);
+  });
+
+  it("elimina un gasto y devuelve el dinero a donde salió, recalculando el mes en orden cronológico", () => {
+    const primero = makeExpense({ id: "g1", fecha: "2026-12-20", hora: "09:00:00", monto: 350, usa_ingreso_adicional: true });
+    const segundo = makeExpense({ id: "g2", fecha: "2026-12-25", hora: "20:42:00", monto: 30, usa_ingreso_adicional: true });
+
+    const conAmbos = escenarioBase([segundo, primero]); // orden invertido a propósito
+    expect(conAmbos.calc.expenses.find((e) => e.id === "g1")?.del_adicional).toBe(320);
+    expect(conAmbos.calc.expenses.find((e) => e.id === "g1")?.del_saldo).toBe(30);
+    expect(conAmbos.calc.expenses.find((e) => e.id === "g2")?.del_adicional).toBe(0);
+    expect(conAmbos.calc.expenses.find((e) => e.id === "g2")?.del_saldo).toBe(30);
+    expect(conAmbos.adicionalRestante).toBe(0);
+
+    // Al eliminar el primero, el segundo pasa a cubrirse completo del adicional y devuelve S/ 30 al saldo
+    const trasEliminar = escenarioBase([segundo]);
+    expect(trasEliminar.calc.expenses.find((e) => e.id === "g2")?.del_adicional).toBe(30);
+    expect(trasEliminar.calc.expenses.find((e) => e.id === "g2")?.del_saldo).toBe(0);
+    expect(trasEliminar.adicionalRestante).toBe(290);
+    expect(trasEliminar.dist.saldoRaw).toBe(239.02);
+  });
+
+  it("permite saldo negativo sin hacer negativo el ingreso adicional y aísla cada mes", () => {
+    expect(calcularDesgloseGasto({ monto: 50, usaIngresoAdicional: true, adicionalDisponible: 0 })).toEqual({
+      delAdicional: 0,
+      delSaldo: 50,
+    });
+    const grande = makeExpense({ id: "g-big", fecha: "2026-12-28", hora: "12:00:00", monto: 600, usa_ingreso_adicional: true });
+    const { calc, adicionalRestante, dist } = escenarioBase([grande]);
+    expect(calc.expenses.find((e) => e.id === "g-big")?.del_adicional).toBe(320);
+    expect(calc.expenses.find((e) => e.id === "g-big")?.del_saldo).toBe(280);
+    expect(adicionalRestante).toBe(0);
+    expect(dist.saldoRaw).toBe(-40.98);
+    expect(dist.saldo).toBe(0);
+
+    // Otro mes no comparte el disponible de diciembre
+    const nov = makeExpense({ id: "nov1", fecha: "2026-11-10", hora: "10:00:00", monto: 100, usa_ingreso_adicional: true });
+    const calcMeses = recalcularMeses([nov], [{ fecha: "2026-12-01", monto: 320 }]);
+    expect(calcMeses.expenses[0].del_adicional).toBe(0);
+    expect(calcMeses.expenses[0].del_saldo).toBe(100);
+    expect(calcMeses.resumenPorMes["2026-12"].adicionalDisponible).toBe(320);
+    expect(calcMeses.resumenPorMes["2026-11"].adicionalDisponible).toBe(0);
   });
 });

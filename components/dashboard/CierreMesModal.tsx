@@ -80,8 +80,8 @@ export function CierreMesModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center">
-      <div role="dialog" aria-modal="true" aria-labelledby="cierre-titulo" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#111111]/50 p-4 backdrop-blur-sm sm:items-center">
+      <div role="dialog" aria-modal="true" aria-labelledby="cierre-titulo" className="glass-modal max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5 text-[#111111]">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Paso {paso} de 2</p>
         <h2 id="cierre-titulo" className="mt-1 text-lg font-semibold">
           {paso === 1 ? `Cierre de ${mesCerrado}` : `Nuevo ciclo: ${mesNuevo}`}
@@ -91,7 +91,7 @@ export function CierreMesModal({
             <p className="text-sm text-muted">
               {mesCerrado} sigue abierto. Guarda el historial y descarga el Excel antes de empezar {nombreMes(periodoNuevo.mes).toLowerCase()}.
             </p>
-            <dl className="space-y-2 rounded-2xl bg-background px-4 py-3 text-sm">
+            <dl className="space-y-2 rounded-2xl border border-[#111111]/8 bg-white/60 px-4 py-3 text-sm">
               <Fila label="Ingreso base" valor={formatSoles(ingresoBase)} />
               <Fila label="Ingresos adicionales" valor={formatSoles(ingresosAdicionales)} />
               <Fila label="Total gastado" valor={formatSoles(totalGastado)} detalle={`Fijos ${formatSoles(gastosFijos)} + movimientos ${formatSoles(gastadoVariable)}`} />

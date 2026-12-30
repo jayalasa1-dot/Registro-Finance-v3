@@ -1,4 +1,4 @@
-import { CATEGORIAS_ANILLO, INGRESO_ADICIONAL_ANILLO, normalizarCategoria, totalesVacios, type Categoria, type Expense } from "@/lib/types";
+import { CATEGORIAS_ANILLO, INGRESO_ADICIONAL_ANILLO, normalizarCategoria, totalesVacios, type Categoria, type Expense, type IngresoAdicional } from "@/lib/types";
 
 export type NivelPresupuesto = "verde" | "ambar" | "rojo";
 
@@ -215,16 +215,156 @@ export type SegmentoIngreso = {
   monto: number;
 };
 
+export function round2(value: number) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+export function claveMes(fechaIso: string | null | undefined): string | null {
+  if (!fechaIso || !/^\d{4}-\d{2}-\d{2}/.test(fechaIso)) return null;
+  return fechaIso.slice(0, 7);
+}
+
+export function calcularDesgloseGasto(input: {
+  monto: number;
+  usaIngresoAdicional: boolean;
+  adicionalDisponible: number;
+}): { delAdicional: number; delSaldo: number } {
+  const monto = Math.max(0, round2(input.monto));
+  const disponible = Math.max(0, round2(input.adicionalDisponible));
+  if (!input.usaIngresoAdicional) {
+    return { delAdicional: 0, delSaldo: monto };
+  }
+  const delAdicional = round2(Math.min(monto, disponible));
+  const delSaldo = round2(Math.max(0, monto - delAdicional));
+  return { delAdicional, delSaldo };
+}
+
+function compararCronologico(
+  a: Pick<Expense, "fecha" | "hora" | "created_at" | "id">,
+  b: Pick<Expense, "fecha" | "hora" | "created_at" | "id">
+) {
+  const fechaCmp = (a.fecha || "").localeCompare(b.fecha || "");
+  if (fechaCmp !== 0) return fechaCmp;
+  const horaA = (a.hora || "00:00:00").slice(0, 8).padEnd(8, "0");
+  const horaB = (b.hora || "00:00:00").slice(0, 8).padEnd(8, "0");
+  const horaCmp = horaA.localeCompare(horaB);
+  if (horaCmp !== 0) return horaCmp;
+  const createdCmp = (a.created_at || "").localeCompare(b.created_at || "");
+  if (createdCmp !== 0) return createdCmp;
+  return a.id.localeCompare(b.id);
+}
+
+export type ResumenAdicionalMes = {
+  totalAdicional: number;
+  usadoAdicional: number;
+  adicionalDisponible: number;
+};
+
+/**
+ * Recalcula cada mes en orden cronológico (fecha y hora).
+ * Los gastos con opción B siempre descuentan todo del saldo disponible.
+ * Los gastos con opción A consumen primero del ingreso adicional restante del mes;
+ * el adicional nunca queda negativo y el excedente sale del saldo disponible.
+ */
+export function recalcularMeses(
+  expenses: Expense[],
+  ingresos: Pick<IngresoAdicional, "fecha" | "monto">[]
+): {
+  expenses: Expense[];
+  changed: Expense[];
+  resumenPorMes: Record<string, ResumenAdicionalMes>;
+} {
+  const totalPorMes = new Map<string, number>();
+  for (const ingreso of ingresos) {
+    const mes = claveMes(ingreso.fecha);
+    if (!mes) continue;
+    const prev = totalPorMes.get(mes) ?? 0;
+    totalPorMes.set(mes, round2(prev + Math.max(0, Number(ingreso.monto) || 0)));
+  }
+
+  const porMes = new Map<string, Expense[]>();
+  const sinMes: Expense[] = [];
+  for (const expense of expenses) {
+    const mes = claveMes(expense.fecha);
+    if (!mes) {
+      sinMes.push(expense);
+      continue;
+    }
+    const lista = porMes.get(mes) ?? [];
+    lista.push(expense);
+    porMes.set(mes, lista);
+    if (!totalPorMes.has(mes)) totalPorMes.set(mes, 0);
+  }
+
+  const actualizados = new Map<string, Expense>();
+  const changed: Expense[] = [];
+  const resumenPorMes: Record<string, ResumenAdicionalMes> = {};
+
+  for (const [mes, totalAdicional] of totalPorMes.entries()) {
+    let disponible = Math.max(0, round2(totalAdicional));
+    const lista = [...(porMes.get(mes) ?? [])].sort(compararCronologico);
+
+    for (const expense of lista) {
+      let nextDelAdicional = 0;
+      let nextDelSaldo = 0;
+      if (esGastoContable(expense)) {
+        const desglose = calcularDesgloseGasto({
+          monto: Number(expense.monto) || 0,
+          usaIngresoAdicional: Boolean(expense.usa_ingreso_adicional),
+          adicionalDisponible: disponible,
+        });
+        nextDelAdicional = desglose.delAdicional;
+        nextDelSaldo = desglose.delSaldo;
+        disponible = round2(Math.max(0, disponible - nextDelAdicional));
+      }
+
+      const prevAdic = round2(Number(expense.del_adicional) || 0);
+      const prevSaldo = round2(Number(expense.del_saldo) || 0);
+      const updated =
+        prevAdic === nextDelAdicional && prevSaldo === nextDelSaldo
+          ? expense
+          : { ...expense, del_adicional: nextDelAdicional, del_saldo: nextDelSaldo };
+      actualizados.set(expense.id, updated);
+      if (updated !== expense) changed.push(updated);
+    }
+
+    resumenPorMes[mes] = {
+      totalAdicional: round2(totalAdicional),
+      usadoAdicional: round2(Math.max(0, totalAdicional - disponible)),
+      adicionalDisponible: disponible,
+    };
+  }
+
+  for (const expense of sinMes) {
+    const nextDelAdicional = 0;
+    const nextDelSaldo = esGastoContable(expense) ? Math.max(0, round2(Number(expense.monto) || 0)) : 0;
+    const prevAdic = round2(Number(expense.del_adicional) || 0);
+    const prevSaldo = round2(Number(expense.del_saldo) || 0);
+    const updated =
+      prevAdic === nextDelAdicional && prevSaldo === nextDelSaldo
+        ? expense
+        : { ...expense, del_adicional: nextDelAdicional, del_saldo: nextDelSaldo };
+    actualizados.set(expense.id, updated);
+    if (updated !== expense) changed.push(updated);
+  }
+
+  return {
+    expenses: expenses.map((expense) => actualizados.get(expense.id) ?? expense),
+    changed,
+    resumenPorMes,
+  };
+}
+
 /**
  * El anillo usa el mismo monto de gastos fijos que la tarjeta.
- * El tramo amarillo es solo lo registrado con «Ingreso adicional».
+ * El tramo amarillo es el ingreso adicional que queda disponible sin gastar.
  */
 export function distribucionDelIngreso(input: {
   ingreso: number;
   gastosFijos: number;
   ingresosAdicionales?: number;
   porCategoria: Record<Categoria, number>;
-}): { segmentos: SegmentoIngreso[]; saldo: number } {
+}): { segmentos: SegmentoIngreso[]; saldo: number; saldoRaw: number } {
   const segmentos: SegmentoIngreso[] = [
     ...CATEGORIAS_ANILLO.map((nombre) => ({
       nombre,
@@ -236,8 +376,9 @@ export function distribucionDelIngreso(input: {
     { nombre: INGRESO_ADICIONAL_ANILLO, monto: Math.max(0, Number(input.ingresosAdicionales) || 0) },
   ];
   const usado = segmentos.reduce((sum, item) => sum + item.monto, 0);
-  const saldo = Math.max(0, (Number(input.ingreso) || 0) - usado);
-  return { segmentos, saldo };
+  const saldoRaw = round2((Number(input.ingreso) || 0) - usado);
+  const saldo = Math.max(0, saldoRaw);
+  return { segmentos, saldo, saldoRaw };
 }
 
 function normalizarClave(detalle: string | null, destinatario: string | null) {

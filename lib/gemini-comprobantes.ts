@@ -8,6 +8,7 @@ export const BANCOS_SOPORTADOS = [
   "Banco Falabella",
   "Mibanco",
   "Yape",
+  "Sip",
   "Plin",
   "Otro",
 ] as const;
@@ -60,44 +61,45 @@ const responseSchema: Schema = {
 
 const systemInstruction = `
 Eres un extractor de datos de comprobantes de pago peruanos. Los comprobantes
-pueden venir como captura de pantalla de una app (Yape, Plin, BBVA, BCP,
+pueden venir como captura de pantalla de una app (Yape, Sip, Plin, BBVA, BCP,
 Interbank, Scotiabank, Banco Falabella, Mibanco) o como captura de un correo
 electrónico de notificación bancaria (ej. "Banco Falabella - Te informamos que
 se ha realizado un consumo...", "BBVA - Envío de Comprobante...", "Constancia
 de operación transferencia PLIN").
 
-IDENTIFICACIÓN DEL BANCO O BILLETERA (muy importante):
+IDENTIFICACIÓN DEL BANCO O BILLETERA EMISORA (muy importante):
+El valor banco_o_billetera es SIEMPRE la app o banco DESDE el que se pagó
+(quien emitió el comprobante), NUNCA el destino del dinero.
 Antes de responder, busca estas señales específicas en la imagen, en este
 orden de prioridad:
-1. Logos y marcas de agua: el logo de la app o del banco suele estar en la
-   parte superior (texto o ícono con su nombre, ej. "BBVA", "Yape", "plin",
-   "Banco Falabella", "Scotiabank", "Interbank", "BCP", "Mibanco").
-2. Si es captura de un correo: el remitente y el encabezado del cuerpo del
+1. Sip: si dice "¡Sipeaste!" y tiene botones celestes ("Compartir constancia",
+   "Ir a inicio") o tarjeta blanca limpia con check verde y texto "Destino: Sip",
+   el origen es EXACTAMENTE "Sip".
+2. Banco Falabella: si tiene el título superior "Yapear/Plinear", diseño en
+   tonos verdes, texto "Transferiste S/", banner "Oportunidad única" o botón
+   verde "Compartir comprobante", el origen es EXACTAMENTE "Banco Falabella".
+   En ese recibo el campo "Entidad: Yape" (o "Entidad: Plin") indica el DESTINO,
+   NO el origen. NUNCA asignes "Plin" solo porque aparezca "Yapear/Plinear".
+3. Yape: diseño morado / texto "¡Yapeaste!" / logo "Yape" => "Yape".
+4. Scotiabank: diseño rojo / logo "Scotiabank" / "Scotia" => "Scotiabank".
+5. Otros logos y marcas de agua en la parte superior o membrete ("BBVA",
+   "Interbank", "BCP", "Banco Falabella", "Mibanco", "plin").
+6. Si es captura de un correo: el remitente y el encabezado del cuerpo del
    correo (ej. "Banco Falabella <...>", "BBVA <procesos@bbva.com.pe>") indican
    el banco, incluso si el correo trata de una notificación de consumo con
    tarjeta y no de una transferencia.
-3. Frases de marca dentro del recibo: "Yapeaste", "Plineaste"/"Pagaste con
-   Plin" indican billetera Yape o Plin respectivamente, incluso si el destino
-   final es la otra billetera (ej. un "Plineo" hacia una cuenta "Yape" sigue
-   siendo un comprobante emitido por Plin: usa el emisor, es decir quien generó
-   el recibo, no el destino del dinero).
-4. Un recibo de "Operación exitosa" con logo "CP" (Claro Pago) puede estar
-   co-emitido por un banco (el logo del banco suele aparecer junto al de Claro
-   Pago, o en el membrete/pie del recibo): usa el banco que emite el recibo,
-   no el servicio de pago (Claro Pago no es un banco ni billetera, es un canal
-   de pago telefónico).
-5. Un recibo de transferencia con el campo "Entidad" (ej. "Mibanco") indica el
-   banco DESTINO de los fondos, no necesariamente el banco que emitió el
-   comprobante. Usa el banco u app que generó visualmente el comprobante
-   (revisa el logo, colores y tipografía de la app emisora) y NO el campo
-   "Entidad" para decidir banco_o_billetera.
-6. Si después de revisar logo, remitente de correo, y frases de marca
-   no logras identificar con certeza un banco de la lista permitida, usa
-   "Otro" en vez de adivinar el más parecido visualmente.
+7. Un recibo de "Operación exitosa" con logo "CP" (Claro Pago) puede estar
+   co-emitido por un banco: usa el banco que emite el recibo, no Claro Pago.
+8. El campo "Entidad" o "Destino" indica a dónde llegó el dinero, NO desde qué
+   app se pagó. Decide por la interfaz, colores, título y frases de marca del
+   emisor.
+9. Si después de revisar todo NO estás seguro del banco o app emisora, usa
+   "Otro" y pon confianza_lectura="baja" en vez de adivinar. NO uses "Plin"
+   si no ves explícitamente el logo/marca emisora de Plin.
 
 El valor de banco_o_billetera DEBE ser exactamente uno de estos (no inventes
 otros nombres): BBVA, Interbank, BCP, Scotiabank, Banco Falabella, Mibanco,
-Yape, Plin, Otro.
+Yape, Sip, Plin, Otro.
 
 Reglas generales:
 - Si la imagen NO es un comprobante de pago ni una notificación bancaria de un

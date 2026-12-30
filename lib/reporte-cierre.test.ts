@@ -31,6 +31,9 @@ describe("reporte de cierre", () => {
           tipo: "gasto",
           estado_comprobante: "exitoso",
           aplicado_a_ingreso: false,
+          usa_ingreso_adicional: true,
+          del_adicional: 80,
+          del_saldo: 0,
           created_at: "2026-11-10T10:00:00Z",
         },
       ],
@@ -59,7 +62,10 @@ describe("reporte de cierre", () => {
     expect(hojas.resumen[1]).toEqual(["Mes", "Noviembre 2026"]);
     expect(hojas.distribucion[0]).toEqual(["Categoría", "Monto (S/)", "Porcentaje"]);
     expect(hojas.detalle[0][0]).toBe("Fecha");
+    expect(hojas.detalle[0][8]).toBe("Fuente del pago");
+    expect(hojas.detalle[1][8]).toBe("Ingreso adicional");
     expect(hojas.detalle).toHaveLength(3);
+    expect(cierre.distribucion.find((item) => item.nombre === "Ingreso adicional")?.monto).toBe(120);
     expect(nombreReporte(cierre)).toBe("Reporte_Financiero_Noviembre_2026.xlsx");
   });
 });

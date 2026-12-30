@@ -39,9 +39,9 @@ export function DineroSeguro({
 }) {
   const animado = useAnimatedNumber(restante);
   return (
-    <Card accent="success" className="border-l-success">
+    <Card accent="success">
       <div className="flex items-center gap-2">
-        <Flame className="h-5 w-5 text-success" />
+        <Flame className="h-5 w-5 text-[#00C2B5]" />
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Dinero seguro para quemar</h2>
       </div>
       <div className="mt-5 grid grid-cols-3 items-end gap-2">
@@ -49,18 +49,18 @@ export function DineroSeguro({
           <p className="text-xs text-muted sm:text-sm">Gastado hoy</p>
           <p
             className="mt-1 text-lg font-bold tabular-nums sm:text-2xl"
-            style={{ color: superoLimite ? "#EF4444" : "#111827" }}
+            style={{ color: superoLimite ? "#DC2626" : "#111111" }}
           >
             {formatSoles(gastadoHoy)}
           </p>
         </div>
         <div className="text-center ">
           <p className="text-xs text-muted sm:text-sm">Límite diario hoy</p>
-          <p className="mt-1 text-lg font-bold tabular-nums sm:text-2xl">{formatSoles(limiteFijo)}</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-[#111111] sm:text-2xl">{formatSoles(limiteFijo)}</p>
         </div>
         <div className="text-right">
           <p className="text-xs text-muted sm:text-sm">Dinero seguro restante</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums sm:text-4xl">{formatSoles(animado)}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#111111] sm:text-4xl">{formatSoles(animado)}</p>
         </div>
 
       </div>
