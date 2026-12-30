@@ -86,3 +86,4 @@ En el escritorio, el mismo flujo está en **Subir captura** (envía el archivo a
 Si compartes sin internet, el service worker guarda la imagen y la reintenta al reconectar (Background Sync en Chrome).
 
 Sin `ANTHROPIC_API_KEY`, el servidor intenta leer el texto con Tesseract. Esa lectura es menos precisa y casi siempre deja el gasto en revisión.
+# Registro-Finance-v3
